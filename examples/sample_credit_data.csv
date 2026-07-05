@@ -1,0 +1,4 @@
+customer_id,credit_score,credit_rating,blacklisted,debt,income
+CUST001,720,A,False,30000,80000
+CUST002,650,BBB,False,45000,75000
+CUST003,580,BB,False,60000,70000

@@ -1,0 +1,82 @@
+name: 客户信息核对工作流
+description: 从核心系统和 CRM 系统查询客户信息，核对一致性并生成报告
+version: '1.0'
+tags:
+- 客户管理
+- 核对
+timeout_minutes: 30
+tasks:
+- name: 查询核心系统客户信息
+  type: query_database
+  config:
+    connection: core_bank_db
+    sql: SELECT customer_id, name, id_number, phone, email FROM customers WHERE customer_id
+      = :cust_id
+    params:
+      cust_id: '{input.customer_id}'
+- name: 查询CRM系统客户信息
+  type: query_api
+  depends_on: []
+  config:
+    endpoint: /api/crm/customers/{input.customer_id}
+    method: GET
+- name: 合并客户数据
+  type: transform
+  depends_on:
+  - 查询核心系统客户信息
+  - 查询CRM系统客户信息
+  config:
+    data_source: ''
+    operations:
+    - type: rename
+      mapping:
+        name: core_name
+        phone: core_phone
+- name: 客户信息一致性检查
+  type: rule_check
+  depends_on:
+  - 合并客户数据
+  config:
+    data_source: ''
+    rules:
+    - name: 姓名一致性检查
+      severity: error
+      conditions:
+      - field: core_name
+        operator: neq
+        value: crm_name
+      logic: any
+      actions:
+      - action_type: flag
+        message: 姓名不一致
+    - name: 身份证号一致性检查
+      severity: critical
+      conditions:
+      - field: id_number
+        operator: neq
+        value: crm_id_number
+      logic: any
+      actions:
+      - action_type: block
+        message: 身份证号不一致，需人工处理
+- name: 生成核对报告
+  type: python_fn
+  depends_on:
+  - 客户信息一致性检查
+  config:
+    code: "\n                            # 生成核对报告\n                            import\
+      \ datetime\n                            result = {\n                       \
+      \         \"report_date\": datetime.datetime.now().isoformat(),\n          \
+      \                      \"customer_id\": data.get(\"customer_id\", \"\"),\n \
+      \                               \"status\": \"一致\" if not ctx.shared_data.get(\"\
+      errors\") else \"不一致\",\n                                \"details\": str(data)[:500],\n\
+      \                            }\n                        "
+- name: 通知客户经理
+  type: notify
+  depends_on:
+  - 生成核对报告
+  config:
+    channel: email
+    recipients:
+    - manager@bank.com
+    template: customer_check_report

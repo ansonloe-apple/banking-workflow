@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+*.so
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Workflow runtime data (generated during runs)
+work/workflows/
+work/results/
+work/logs/
+
+# Environment files
+.env
+.env.local
+
+# Coverage
+htmlcov/
+.coverage
+coverage/
+
+# OS
+.DS_Store
+Thumbs.db
